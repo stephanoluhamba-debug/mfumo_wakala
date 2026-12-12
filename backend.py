@@ -47,6 +47,28 @@ class MtumiajiDB(Base):
 Base.metadata.create_all(bind=engine)
 
 # Muundo wa taarifa
+
+# ====== CODE YA KUTENGENEZA ADMIN MTANDAONI ======
+def tengeneza_admin_wa_mwanzo():
+    db = SessionLocal()
+    try:
+        # Angalia kama admin yupo
+        admin = db.query(MtumiajiDB).filter(MtumiajiDB.jina == "admin").first()
+        if not admin:
+            # Kama hayupo, mtengeze
+            nywila_imefichwa = simba_nywila("1234")
+            mtumiaji_mpya = MtumiajiDB(jina="admin", nywila=nywila_imefichwa, wadhifa="Admin")
+            db.add(mtumiaji_mpya)
+            db.commit()
+            print("Mtumiaji admin ameundwa kikamilifu mtandaoni!")
+    except Exception as e:
+        print(f"Kosa: {e}")
+    finally:
+        db.close()
+
+# Washa kazi hii mfumo unapowaka
+tengeneza_admin_wa_mwanzo()
+# =================================================
 class Muamala(BaseModel):
     mtandao: str
     kiasi: float
