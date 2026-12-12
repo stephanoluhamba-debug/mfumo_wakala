@@ -1,69 +1,103 @@
 import streamlit as st
 import pandas as pd
 import requests
-import hashlib
 
 st.set_page_config(page_title="Dashibodi ya Wakala", layout="wide")
 
-def simba_nywila(nywila):
-    return hashlib.sha256(nywila.encode()).hexdigest()
+# Link za Render zako
+BACKEND_URL = "https://mfumo-wakala.onrender.com"
+API_KEY = "Mfumo_Wakala_Siri_2024"
 
-NYWILA_ILIYOSIMBWA = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
+if 'mtumiaji' not in st.session_state:
+    st.session_state.mtumiaji = None
 
-if 'ameingia' not in st.session_state:
-    st.session_state.ameingia = False
-
-if not st.session_state.ameingia:
+# ================= UKURASA WA KUINGIA =================
+if st.session_state.mtumiaji is None:
     st.title("🔒 Kuingia kwenye Mfumo wa Wakala")
     with st.form("fomu_ya_kuingia"):
-        jina = st.text_input("Jina la Mtumiaji (Username)")
-        nywila = st.text_input("Nywila (Password)", type="password")
-        kitufe = st.form_submit_button("Ingia (Login)")
+        jina = st.text_input("Jina la Mtumiaji")
+        nywila = st.text_input("Nywila", type="password")
+        kitufe = st.form_submit_button("Ingia")
         
         if kitufe:
-            nywila_iliyoingizwa = simba_nywila(nywila)
-            if jina == "admin" and nywila_iliyoingizwa == NYWILA_ILIYOSIMBWA:
-                st.session_state.ameingia = True
-                st.rerun()
-            else:
-                st.error("Jina la mtumiaji au nywila si sahihi!")
+            try:
+                response = requests.post(f"{BACKEND_URL}/ingia", json={"jina": jina, "nywila": nywila, "wadhifa": ""})
+                if response.status_code == 200:
+                    st.session_state.mtumiaji = response.json()
+                    st.rerun()
+                else:
+                    st.error(response.json().get("detail", "Jina au nywila si sahihi!"))
+            except Exception as e:
+                st.error("Mfumo unawaka, tafadhali subiri sekunde 50 kisha ujaribu tena.")
 
+# ================= MFUMO UKIWA UMEINGIA =================
 else:
+    mtumiaji = st.session_state.mtumiaji
+    st.sidebar.title(f"Karibu, {mtumiaji['jina'].capitalize()}")
+    st.sidebar.write(f"Wadhifa: **{mtumiaji['wadhifa'].capitalize()}**")
+    
     if st.sidebar.button("Toka (Logout)"):
-        st.session_state.ameingia = False
+        st.session_state.mtumiaji = None
         st.rerun()
+    
+    # Menu ya Admin tu
+    ukurasa = "Dashibodi"
+    if mtumiaji['wadhifa'] == 'admin':
+        ukurasa = st.sidebar.radio("Menyu", ["Dashibodi", "Usimamizi wa Wafanyakazi"])
 
-    st.title("🏦 Mfumo wa Usalama wa Wakala wa Kifedha")
-    st.markdown("Dashibodi hii inasoma taarifa moja kwa moja kutoka kwenye mfumo wa mtandaoni (Render).")
-
-    def soma_data():
-        try:
-            # Link ya Render yako
-            response = requests.get("https://mfumo-wakala.onrender.com/miamala", timeout=60)
-            if response.status_code == 200:
-                return pd.DataFrame(response.json())
-            else:
+    # ---------- UKURASA WA DASHIBODI ----------
+    if ukurasa == "Dashibodi":
+        st.title("🏦 Mfumo wa Usalama wa Wakala wa Kifedha")
+        
+        def soma_data():
+            try:
+                response = requests.get(f"{BACKEND_URL}/miamala", timeout=60)
+                if response.status_code == 200:
+                    return pd.DataFrame(response.json())
                 return pd.DataFrame()
-        except Exception as e:
-            return pd.DataFrame()
+            except:
+                return pd.DataFrame()
 
-    data = soma_data()
+        data = soma_data()
 
-    if not data.empty:
-        col1, col2, col3 = st.columns(3)
-        jumla_ya_fedha = data["kiasi"].sum()
-        idadi_ya_miamala = len(data)
+        if not data.empty:
+            col1, col2 = st.columns(2)
+            col1.metric("Jumla ya Miamala", len(data))
+            col2.metric("Jumla ya Fedha (TZS)", f"{data['kiasi'].sum():,.2f}")
+            
+            st.divider()
+            st.subheader("Mchanganuo wa Miamala kwa Mtandao")
+            muhtasari = data.groupby("mtandao")["kiasi"].sum().reset_index()
+            st.bar_chart(muhtasari.set_index("mtandao"))
+            
+            st.divider()
+            st.subheader("Kumbukumbu za Miamala")
+            st.dataframe(data, use_container_width=True)
+        else:
+            st.info("Bado hakuna miamala au mfumo unawaka (subiri sekunde 50).")
+
+    # ---------- UKURASA WA USIMAMIZI WA WAFANYAKAZI (Admin Tu) ----------
+    elif ukurasa == "Usimamizi wa Wafanyakazi":
+        st.title("👥 Usimamizi wa Wafanyakazi")
+        st.write("Hapa unaweza kuongeza wafanyakazi wapya watakaoweza kuingia kwenye mfumo.")
         
-        col1.metric("Jumla ya Miamala", idadi_ya_miamala)
-        col2.metric("Jumla ya Fedha (TZS)", f"{jumla_ya_fedha:,.2f}")
-        
-        st.divider()
-        st.subheader("Mchanganuo wa Miamala kwa Mtandao")
-        muhtasari = data.groupby("mtandao")["kiasi"].sum().reset_index()
-        st.bar_chart(muhtasari.set_index("mtandao"))
-        
-        st.divider()
-        st.subheader("Kumbukumbu za Miamala ya Hivi Punde")
-        st.dataframe(data, use_container_width=True)
-    else:
-        st.info("Bado hakuna miamala iliyopokelewa au mfumo unawaka (Subiri sekunde 50 kisha Refresh).")
+        with st.form("fomu_ya_mfanyakazi"):
+            jina_mpya = st.text_input("Jina la Mtumiaji (Username) la Mfanyakazi")
+            nywila_mpya = st.text_input("Nywila (Password)", type="password")
+            wadhifa_mpya = st.selectbox("Wadhifa", ["mfanyakazi", "admin"])
+            kitufe_ongeza = st.form_submit_button("Ongeza Mfanyakazi")
+            
+            if kitufe_ongeza:
+                if jina_mpya and nywila_mpya:
+                    headers = {"x-api-key": API_KEY}
+                    data_mpya = {"jina": jina_mpya, "nywila": nywila_mpya, "wadhifa": wadhifa_mpya}
+                    try:
+                        res = requests.post(f"{BACKEND_URL}/ongeza-mtumiaji", json=data_mpya, headers=headers)
+                        if res.status_code == 200:
+                            st.success(f"Mfanyakazi '{jina_mpya}' ameongezwa kikamilifu!")
+                        else:
+                            st.error(res.json().get("detail", "Kuna kosa limetokea."))
+                    except:
+                        st.error("Imeshindwa kuunganisha na mfumo mtandaoni.")
+                else:
+                    st.warning("Tafadhali jaza jina na nywila.")
