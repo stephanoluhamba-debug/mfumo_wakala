@@ -7,7 +7,6 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 app = FastAPI()
 
-# HAPA NDIPO TUNAWEKA RUHUSA YA MAWASILIANO (CORS)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"], 
@@ -53,7 +52,24 @@ async def pokea_muamala(muamala: Muamala, x_api_key: str = Header(None)):
         db.add(muamala_mpya)
         db.commit()
         db.refresh(muamala_mpya)
-        print(f"Muamala umehifadhiwa: {muamala.mtandao} - {muamala.kiasi}")
         return {"ujumbe": "Imepokelewa na kuhifadhiwa!", "taarifa": muamala_mpya}
+    finally:
+        db.close()
+
+# MLANGO MPYA WA KUSOMA TAARIFA KWA AJILI YA DASHIBODI
+@app.get("/miamala")
+async def pata_miamala():
+    db = SessionLocal()
+    try:
+        miamala_yote = db.query(MuamalaDB).order_by(MuamalaDB.id.desc()).all()
+        matokeo = []
+        for m in miamala_yote:
+            matokeo.append({
+                "muda": m.muda.strftime("%Y-%m-%d %H:%M:%S"),
+                "mtandao": m.mtandao,
+                "kiasi": m.kiasi,
+                "aina": m.aina
+            })
+        return matokeo
     finally:
         db.close()

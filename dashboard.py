@@ -1,16 +1,13 @@
 import streamlit as st
 import pandas as pd
-from sqlalchemy import create_engine
-import hashlib # Tumeongeza hii kwa ajili ya kusimba nywila
+import requests
+import hashlib
 
 st.set_page_config(page_title="Dashibodi ya Wakala", layout="wide")
 
-# Hii ni function ya kubadilisha nywila kuwa misimbo (Hash)
 def simba_nywila(nywila):
     return hashlib.sha256(nywila.encode()).hexdigest()
 
-# Nywila yetu ya siri iliyosimbwa. 
-# Hii ni SHA-256 ya neno "1234". Hata mtu aione, hawezi kuijua ni "1234".
 NYWILA_ILIYOSIMBWA = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"
 
 if 'ameingia' not in st.session_state:
@@ -18,16 +15,13 @@ if 'ameingia' not in st.session_state:
 
 if not st.session_state.ameingia:
     st.title("🔒 Kuingia kwenye Mfumo wa Wakala")
-    
     with st.form("fomu_ya_kuingia"):
         jina = st.text_input("Jina la Mtumiaji (Username)")
         nywila = st.text_input("Nywila (Password)", type="password")
         kitufe = st.form_submit_button("Ingia (Login)")
         
         if kitufe:
-            # Tunabadilisha nywila aliyoandika mtumiaji kuwa Hash, kisha tunailinganisha
             nywila_iliyoingizwa = simba_nywila(nywila)
-            
             if jina == "admin" and nywila_iliyoingizwa == NYWILA_ILIYOSIMBWA:
                 st.session_state.ameingia = True
                 st.rerun()
@@ -35,21 +29,21 @@ if not st.session_state.ameingia:
                 st.error("Jina la mtumiaji au nywila si sahihi!")
 
 else:
-    # ... (Kuanzia hapa chini ni code yako ya dashibodi ilivyokuwa, usiibadilishe) ...
     if st.sidebar.button("Toka (Logout)"):
         st.session_state.ameingia = False
         st.rerun()
 
     st.title("🏦 Mfumo wa Usalama wa Wakala wa Kifedha")
-    st.markdown("Dashibodi hii inasoma taarifa moja kwa moja kutoka kwenye Database.")
-
-    engine = create_engine("sqlite:///./miamala.db")
+    st.markdown("Dashibodi hii inasoma taarifa moja kwa moja kutoka kwenye mfumo wa mtandaoni (Render).")
 
     def soma_data():
         try:
-            query = "SELECT muda, mtandao, kiasi, aina FROM miamala ORDER BY id DESC"
-            df = pd.read_sql_query(query, engine)
-            return df
+            # Link ya Render yako
+            response = requests.get("https://mfumo-wakala.onrender.com/miamala", timeout=60)
+            if response.status_code == 200:
+                return pd.DataFrame(response.json())
+            else:
+                return pd.DataFrame()
         except Exception as e:
             return pd.DataFrame()
 
@@ -72,4 +66,4 @@ else:
         st.subheader("Kumbukumbu za Miamala ya Hivi Punde")
         st.dataframe(data, use_container_width=True)
     else:
-        st.info("Bado hakuna miamala iliyopokelewa.")
+        st.info("Bado hakuna miamala iliyopokelewa au mfumo unawaka (Subiri sekunde 50 kisha Refresh).")
