@@ -60,23 +60,88 @@ else:
 
         data = soma_data()
 
-        if not data.empty:
+       
+# --- TUNAANZA SEHEMU YA VICHUJIO (FILTERS) HAPA ---
+if not data.empty:
+    st.subheader("🔍 Chuja Ripoti (Filters)")
+
+    # Tengeneza columns mbili kwa ajili ya vichujio
+    col_filter1, col_filter2 = st.columns(2)
+
+    with col_filter1:
+        # Kichujio cha Tarehe (Calendar)
+        tarehe_chaguo = st.date_input("Chagua Tarehe ya Miamala", [])
+
+    with col_filter2:
+        # Kichujio cha Hali ya Muamala
+        hali_chaguo = st.selectbox("Chagua Hali", ["Zote", "Mafanikio", "Imeshindwa", "Inasubiri"])
+
+    # ... (kisha hapa unaendelea na ile code mingine niliyokupa ya kuchuja data_iliyochujwa) ...
+
+# --- TUNAANZA SEHEMU YA VICHUJIO (FILTERS) HAPA ---
+if not data.empty:
+    st.subheader("🔍 Chuja Ripoti (Filters)")
+    
+    # Tengeneza columns mbili kwa ajili ya vichujio
+    col_filter1, col_filter2 = st.columns(2)
+    
+    with col_filter1:
+        # Kichujio cha Tarehe (Calendar)
+        tarehe_chaguo = st.date_input("Chagua Tarehe ya Miamala", [])
+        
+    with col_filter2:
+        # Kichujio cha Hali ya Muamala (Tunadhania kuna column inaitwa 'hali' kwenye database yako)
+        # Kama haina hiyo column, unaweza kuibadilisha iwe 'mtandao' au 'aina'
+        hali_chaguo = st.selectbox("Chagua Hali", ["Zote", "Mafanikio", "Imeshindwa", "Inasubiri"])
+
+    # Tunakili data yetu halisi ili tusiharibu ile ya awali
+    data_iliyochujwa = data.copy()
+
+    # 1. Kuchuja kwa Tarehe (Kama mtumiaji amechagua tarehe)
+    # Kumbuka: Badilisha 'tarehe' hapa chini kama jina la column yako ya tarehe kwenye database ni tofauti (mfano: 'muda' au 'created_at')
+    if len(tarehe_chaguo) == 2 and 'tarehe' in data_iliyochujwa.columns:
+        data_iliyochujwa['tarehe'] = pd.to_datetime(data_iliyochujwa['tarehe'])
+        start_date, end_date = tarehe_chaguo
+        data_iliyochujwa = data_iliyochujwa[
+            (data_iliyochujwa['tarehe'].dt.date >= start_date) & 
+            (data_iliyochujwa['tarehe'].dt.date <= end_date)
+        ]
+
+    # 2. Kuchuja kwa Hali (Kama mtumiaji hajachagua "Zote")
+    if hali_chaguo != "Zote" and 'hali' in data_iliyochujwa.columns:
+        data_iliyochujwa = data_iliyochujwa[data_iliyochujwa['hali'] == hali_chaguo]
+
+    # --- MWISHO WA VICHUJIO ---
+
+
+    # HAPA CHINI TUNAONYESHA DATA ILIYOCHUJWA (Tumebadilisha 'data' kuwa 'data_iliyochujwa')
+ # HAPA CHINI TUNAONYESHA DATA ILIYOCHUJWA
             col1, col2 = st.columns(2)
-            col1.metric("Jumla ya Miamala", len(data))
-            col2.metric("Jumla ya Fedha (TZS)", f"{data['kiasi'].sum():,.2f}")
+            col1.metric("Jumla ya Miamala", len(data_iliyochujwa))
             
+            # Tunahakikisha column ya 'kiasi' ipo kabla ya kuhesabu
+            if 'kiasi' in data_iliyochujwa.columns:
+                col2.metric("Jumla ya Fedha (TZS)", f"{data_iliyochujwa['kiasi'].sum():,.2f}")
+
             st.divider()
-            st.subheader("Mchanganuo wa Miamala kwa Mtandao")
-            muhtasari = data.groupby("mtandao")["kiasi"].sum().reset_index()
-            st.bar_chart(muhtasari.set_index("mtandao"))
-            
+            if 'mtandao' in data_iliyochujwa.columns and 'kiasi' in data_iliyochujwa.columns:
+                st.subheader("Mchanganuo wa Miamala kwa Mtandao")
+                muhtasari = data_iliyochujwa.groupby("mtandao")["kiasi"].sum().reset_index()
+                st.bar_chart(muhtasari.set_index("mtandao"))
+
             st.divider()
             st.subheader("Kumbukumbu za Miamala")
-            st.dataframe(data, use_container_width=True)
+            st.dataframe(data_iliyochujwa, use_container_width=True)
+
         else:
+            # Hii inaonyesha ujumbe kama hakuna data kabisa
             st.info("Bado hakuna miamala au mfumo unawaka (subiri sekunde 50).")
 
-    # ---------- UKURASA WA USIMAMIZI WA WAFANYAKAZI (Admin Tu) ----------
+
+# =========================================================================
+# HAPA NDIPO PANAPOKUJA USIMAMIZI WA WAFANYAKAZI (Hakikisha haipo ndani ya else)
+# =========================================================================
+
     elif ukurasa == "Usimamizi wa Wafanyakazi":
         st.title("👥 Usimamizi wa Wafanyakazi")
         st.write("Hapa unaweza kuongeza wafanyakazi wapya watakaoweza kuingia kwenye mfumo.")
