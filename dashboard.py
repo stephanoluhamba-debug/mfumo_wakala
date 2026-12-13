@@ -115,28 +115,26 @@ if not data.empty:
 
 
     # HAPA CHINI TUNAONYESHA DATA ILIYOCHUJWA (Tumebadilisha 'data' kuwa 'data_iliyochujwa')
- # HAPA CHINI TUNAONYESHA DATA ILIYOCHUJWA
-            col1, col2 = st.columns(2)
-            col1.metric("Jumla ya Miamala", len(data_iliyochujwa))
-            
-            # Tunahakikisha column ya 'kiasi' ipo kabla ya kuhesabu
-            if 'kiasi' in data_iliyochujwa.columns:
-                col2.metric("Jumla ya Fedha (TZS)", f"{data_iliyochujwa['kiasi'].sum():,.2f}")
+    col1, col2 = st.columns(2)
+    col1.metric("Jumla ya Miamala", len(data_iliyochujwa))
 
-            st.divider()
-            if 'mtandao' in data_iliyochujwa.columns and 'kiasi' in data_iliyochujwa.columns:
-                st.subheader("Mchanganuo wa Miamala kwa Mtandao")
-                muhtasari = data_iliyochujwa.groupby("mtandao")["kiasi"].sum().reset_index()
-                st.bar_chart(muhtasari.set_index("mtandao"))
+    # Tunahakikisha column ya 'kiasi' ipo kabla ya kuhesabu
+    if 'kiasi' in data_iliyochujwa.columns:
+        col2.metric("Jumla ya Fedha (TZS)", f"{data_iliyochujwa['kiasi'].sum():,.2f}")
 
-            st.divider()
-            st.subheader("Kumbukumbu za Miamala")
-            st.dataframe(data_iliyochujwa, use_container_width=True)
+    st.divider()
+    if 'mtandao' in data_iliyochujwa.columns and 'kiasi' in data_iliyochujwa.columns:
+        st.subheader("Mchanganuo wa Miamala kwa Mtandao")
+        muhtasari = data_iliyochujwa.groupby("mtandao")["kiasi"].sum().reset_index()
+        st.bar_chart(muhtasari.set_index("mtandao"))
 
-        else:
-            # Hii inaonyesha ujumbe kama hakuna data kabisa
-            st.info("Bado hakuna miamala au mfumo unawaka (subiri sekunde 50).")
+    st.divider()
+    st.subheader("Kumbukumbu za Miamala")
+    st.dataframe(data_iliyochujwa, use_container_width=True)
 
+else:
+    # Hii inaonyesha ujumbe kama hakuna data kabisa
+    st.info("Bado hakuna miamala au mfumo unawaka (subiri sekunde 50).")
 
 # =========================================================================
 # HAPA NDIPO PANAPOKUJA USIMAMIZI WA WAFANYAKAZI (Hakikisha haipo ndani ya else)
